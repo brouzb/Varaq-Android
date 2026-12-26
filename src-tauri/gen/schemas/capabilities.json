@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Minimal capabilities for Varaq Android reader, studio and converter","local":true,"windows":["main"],"permissions":["core:default","opener:default"],"platforms":["android","windows","linux","macOS"]}}

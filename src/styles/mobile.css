@@ -1,0 +1,1046 @@
+/* ==========================================================================
+   Varaq Android — Google Material 3 Mobile UI/UX (Overrides Desktop CSS)
+   ========================================================================== */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --ime-height: 0px;
+  --topbar-height: 58px;
+  --subbar-height: 48px;
+  --rail-height: 52px;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.app-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100%;
+  width: 100%;
+  padding-top: var(--safe-top);
+  padding-bottom: calc(var(--safe-bottom) + var(--ime-height));
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  background: var(--bg-canvas);
+  box-sizing: border-box;
+}
+
+/* ==================== ROW 1: Material 3 Top App Bar ==================== */
+.toolbar {
+  position: relative !important;
+  z-index: 35;
+  flex: 0 0 auto;
+  min-height: var(--topbar-height) !important;
+  height: var(--topbar-height) !important;
+  padding: 0 10px !important;
+  gap: 8px !important;
+  background: var(--bg-toolbar) !important;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.toolbar-start {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px !important;
+}
+
+.toolbar-end,
+.toolbar-doc-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px !important;
+  flex-shrink: 0;
+}
+
+.toolbar .icon-btn,
+.doc-subbar .icon-btn {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  border-radius: 22px !important;
+  padding: 0 !important;
+}
+
+.toolbar .icon-btn svg,
+.doc-subbar .icon-btn svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+.toolbar-home-btn[data-active='true'] {
+  background: var(--bg-active);
+  color: var(--accent);
+}
+
+.toolbar-title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Override app.css @media (max-width: 1060px) that hid filename */
+.app-shell .toolbar-filename {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: var(--text-primary);
+  letter-spacing: 0;
+}
+
+.mode-segmented {
+  height: 38px !important;
+  padding: 3px !important;
+  border-radius: 20px !important;
+  background: var(--bg-sidebar) !important;
+  border: 1px solid var(--border-hairline) !important;
+}
+
+.mode-segmented .segmented-btn {
+  min-height: 32px !important;
+  padding: 0 13px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  border-radius: 17px !important;
+}
+
+.toolbar-exit-btn {
+  min-height: 38px !important;
+  padding: 0 12px !important;
+  border-radius: 19px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  gap: 6px !important;
+}
+
+.toolbar-exit-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+@media (max-width: 719px) {
+  .mode-segmented [data-mode-btn='split'] {
+    display: none;
+  }
+}
+
+/* ==================== ROW 2: Always-Docked Document Utility Bar ==================== */
+.doc-subbar {
+  position: relative;
+  z-index: 30;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--subbar-height);
+  min-height: var(--subbar-height);
+  padding: 0 8px;
+  gap: 6px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  transition: box-shadow 180ms ease;
+}
+
+.doc-subbar[hidden] {
+  display: none !important;
+}
+
+.doc-subbar[data-elevated='true'] {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+
+/* Prominent Left-side Outline Chip (Google Docs inspired discoverability) */
+.outline-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 100ms ease, background 150ms ease;
+}
+
+.outline-chip-btn:active {
+  transform: scale(0.96);
+}
+
+.outline-chip-btn[data-has-headings='true'] {
+  background: var(--bg-active);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.outline-chip-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+
+.outline-chip-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.doc-subbar-end {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+/* Compact Material 3 Font Size Pill (A- | 100% | A+) */
+.subbar-font-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 2px;
+  border-radius: 18px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.subbar-font-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 120ms ease, transform 90ms ease;
+}
+
+.subbar-font-btn:active {
+  background: var(--bg-active);
+  color: var(--accent);
+  transform: scale(0.94);
+}
+
+.subbar-font-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 30px;
+  padding: 0 3px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.subbar-font-val:active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.doc-subbar .subbar-action-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  border-radius: 19px !important;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-hairline);
+}
+
+.doc-subbar .subbar-action-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+.subbar-save-btn {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 11px !important;
+  border-radius: 18px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  gap: 5px !important;
+  background: var(--bg-sidebar) !important;
+  border: 1px solid var(--border-hairline) !important;
+}
+
+.subbar-save-btn:active,
+.doc-subbar .subbar-action-btn:active,
+.toolbar .icon-btn:active {
+  transform: scale(0.95);
+}
+
+.subbar-save-btn svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+
+/* On compact phones (<450px), keep Save As as a crisp circular/pill icon button so Outline + Font + Search + Save fit 100% cleanly on one row */
+@media (max-width: 449px) {
+  .subbar-save-label {
+    display: none;
+  }
+  .subbar-save-btn {
+    width: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+}
+
+/* 2px Material 3 Reading Progress Bar */
+.read-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: transparent;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.read-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+  transition: width 90ms linear;
+}
+
+/* ==================== Mobile Home & Varaq Library ==================== */
+.empty-state {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 14px 28px;
+}
+
+.mobile-home {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.home-resume-bar {
+  width: 100%;
+}
+
+.home-resume-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 18px;
+  background: var(--bg-active);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.home-resume-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.home-resume-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-hero-card {
+  padding: 18px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: start;
+}
+
+.home-hero-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-hero-head .empty-icon {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  margin: 0;
+  border-radius: 15px;
+}
+
+.home-hero-titles {
+  min-width: 0;
+}
+
+.home-hero-card .empty-title-primary {
+  font-size: 17.5px;
+  margin: 0 0 4px;
+}
+
+.home-hero-card .empty-hint {
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.home-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.home-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-tile svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.home-tile.is-primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+
+.home-tile:active {
+  transform: scale(0.98);
+}
+
+.section-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--bg-sidebar);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.library-empty-note {
+  margin: 4px 0 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.recent-item {
+  min-height: 56px;
+  border-radius: 14px;
+}
+
+.recent-remove-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.home-share-tip {
+  margin: 2px 4px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ==================== Workspace, Reader & Responsive Centered Tables ==================== */
+.reader-workspace {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.doc-scroller {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px 40px;
+}
+
+.markdown-body {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+/* Smart mobile table layout: 2-3 col tables fit cleanly on screen; 4+ col tables scroll horizontally */
+.markdown-body .table-scroll,
+.markdown-body .table-scroll-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 14px 0;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}
+
+.markdown-body .table-scroll > table,
+.markdown-body .table-scroll-wrap > table {
+  margin: 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.markdown-body table[data-wide='true'] {
+  min-width: 540px !important;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  padding: 8px 8px !important;
+  font-size: calc(13.5px * var(--zoom)) !important;
+  line-height: 1.5 !important;
+  text-align: center !important;
+}
+
+/* ==================== Left Outline Sidebar & Helper Banner ==================== */
+.outline-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.outline-guide-note {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.outline-item {
+  min-height: 44px;
+}
+
+.outline-copy-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+}
+
+.outline-mobile-close {
+  display: none;
+}
+
+.outline-backdrop {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .outline-sidebar {
+    position: fixed !important;
+    top: var(--safe-top) !important;
+    bottom: var(--safe-bottom) !important;
+    left: 0 !important;
+    z-index: 65 !important;
+    width: min(86vw, 340px) !important;
+    max-width: 340px !important;
+    background: var(--bg-surface) !important;
+    box-shadow: var(--shadow-md) !important;
+    border-right: 1px solid var(--border-hairline);
+    transform: translateX(0);
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .outline-sidebar[data-collapsed='true'] {
+    display: flex !important;
+    transform: translateX(-105%) !important;
+    pointer-events: none;
+  }
+
+  .outline-mobile-close {
+    display: inline-flex;
+  }
+
+  .outline-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  .outline-backdrop[hidden] {
+    display: none;
+  }
+}
+
+/* ==================== Editor & Single-Row Keyboard Accessory Rail ==================== */
+.editor-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-textarea {
+  flex: 1 1 auto;
+  padding: 14px 16px;
+  font-size: calc(15.5px * var(--zoom));
+  line-height: 1.75;
+}
+
+.editor-statusbar {
+  padding: 4px 14px;
+  font-size: 12px;
+  min-height: 26px;
+}
+
+/* Strictly single-row rail (overrides flex-wrap: wrap from studio.css) */
+.studio-toolbar {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  height: var(--rail-height) !important;
+  min-height: var(--rail-height) !important;
+  max-height: var(--rail-height) !important;
+  padding: 0 8px !important;
+  gap: 6px !important;
+  background: var(--bg-toolbar) !important;
+  border-top: 1px solid var(--border-hairline) !important;
+  border-bottom: none !important;
+  overflow: visible !important;
+  z-index: 35;
+}
+
+.studio-toolbar[hidden] {
+  display: none !important;
+}
+
+.studio-rail-pinned {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.studio-rail-pinned.is-start {
+  padding-right: 6px;
+  border-right: 1px solid var(--border-hairline);
+}
+
+.studio-rail-pinned.is-end {
+  padding-left: 6px;
+  border-left: 1px solid var(--border-hairline);
+}
+
+.studio-rail-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.studio-rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.studio-tool-btn {
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 11px !important;
+  border-radius: 10px !important;
+  font-size: 13.5px !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.studio-tool-btn.is-icon-only {
+  width: 38px !important;
+  padding: 0 !important;
+  justify-content: center;
+}
+
+.studio-tool-btn.is-zwnj {
+  font-family: var(--font-mono);
+  font-size: 11.5px !important;
+  font-weight: 700;
+  padding: 0 8px !important;
+  background: var(--bg-sidebar);
+  color: var(--accent);
+}
+
+.studio-hint-pill {
+  position: absolute;
+  bottom: calc(var(--rail-height) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  padding: 7px 14px;
+  border-radius: 18px;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  z-index: 80;
+}
+
+/* ==================== Find Bar & Convert Workspace ==================== */
+.find-bar {
+  top: calc(var(--safe-top) + var(--topbar-height) + var(--subbar-height) + 8px);
+  left: 10px;
+  right: 10px;
+  width: auto;
+  max-width: 520px;
+  margin: 0 auto;
+  border-radius: 24px;
+  padding: 4px 8px 4px 14px;
+}
+
+.convert-workspace {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 12px 28px;
+}
+
+.convert-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 8px;
+}
+
+.convert-actions button {
+  min-height: 48px;
+  justify-content: center;
+}
+
+/* ==================== Material 3 Modal Bottom Sheets ==================== */
+.varaq-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.46);
+  padding: 0;
+}
+
+.varaq-modal {
+  width: 100%;
+  max-width: 600px;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px 24px 0 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-bottom: none;
+  padding-bottom: calc(14px + var(--safe-bottom));
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.sheet-drag-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  margin: 10px auto 4px;
+  flex-shrink: 0;
+}
+
+.varaq-modal-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sheet-full-btn {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  border-radius: 14px;
+}
+
+.options-sheet-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.options-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.options-group.is-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.options-group-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.options-segmented {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.options-segmented .segmented-btn {
+  min-height: 40px;
+  justify-content: center;
+}
+
+.options-zoom-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.options-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
+}
+
+.options-action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.options-action-row svg {
+  width: 21px;
+  height: 21px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.options-action-row:active {
+  background: var(--bg-hover);
+}
+
+.toast-banner {
+  bottom: calc(20px + var(--safe-bottom) + var(--ime-height));
+}
+
+/* ==================== Phase 2: Draft Recovery, Library Search, Confirm Sheet ==================== */
+.home-draft-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.home-draft-info strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.home-draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-draft-btn {
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: 19px !important;
+  font-size: 13.5px !important;
+}
+
+.home-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.home-search-icon {
+  position: absolute;
+  inset-inline-start: 14px;
+  display: inline-flex;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.home-search-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.home-search-input {
+  width: 100%;
+  height: 44px;
+  padding-inline-start: 42px;
+  padding-inline-end: 14px;
+  border-radius: 22px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.home-search-input:focus {
+  border-color: var(--accent);
+}
+
+.library-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.library-share-btn {
+  color: var(--text-secondary);
+}
+
+.confirm-sheet-message {
+  margin: 4px 0 8px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+.primary-btn.is-destructive {
+  background: #d93025 !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+.convert-pdf-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}

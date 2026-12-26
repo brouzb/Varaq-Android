@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="varaq_surface_light">#F8FAFD</color>
+    <color name="varaq_surface_dark">#131314</color>
+    <color name="varaq_accent">#0B57D0</color>
+</resources>

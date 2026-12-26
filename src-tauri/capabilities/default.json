@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "default",
+  "description": "Minimal capabilities for Varaq Android reader, studio and converter",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "android",
+    "windows",
+    "linux",
+    "macOS"
+  ],
+  "permissions": [
+    "core:default",
+    "opener:default"
+  ]
+}
