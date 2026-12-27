@@ -1,6 +1,6 @@
 [package]
 name = "varaq-android"
-version = "0.3.0"
+version = "0.3.1"
 description = "Varaq Android — Offline-first Markdown reader, studio & PDF/EPUB converter with Persian RTL/BiDi typography"
 authors = ["Behrouz Rouzbehani"]
 license = "MIT"

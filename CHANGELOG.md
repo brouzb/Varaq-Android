@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.1 — Two-Row Material 3 Edit Toolbar
+
+### Improvements
+- **Two-Row Mobile Edit Dock:** Separated primary editor actions (`Save`, `Undo`, `Redo`, `ZWNJ`, `MD Guide`) onto Row 1 and gave formatting tools (`H1`–`H3`, Bold, Italic, Lists, Checklists, Tables, Links, Code) their own full-width horizontally scrollable Row 2 directly underneath with subtle edge fade, eliminating cramped single-row clipping on phones.
+
 ## v0.3.0 — Initial Public Android Release
 
 ### Highlights

@@ -4753,7 +4753,7 @@ dependencies = [
 
 [[package]]
 name = "varaq-android"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "lopdf",
  "pdf-inspector",
