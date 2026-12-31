@@ -21,12 +21,15 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
+import java.util.zip.ZipFile
 
 class VaraqAndroidBridge(private val activity: MainActivity) {
 
     private var webView: WebView? = null
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val pendingEvents = mutableListOf<JSONObject>()
+    @Volatile
+    private var jsReady: Boolean = false
     private val uriPrefs by lazy {
         activity.getSharedPreferences("varaq_uri_map", Context.MODE_PRIVATE)
     }
@@ -42,18 +45,27 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
         wv.addJavascriptInterface(this, "VaraqAndroid")
     }
 
-    fun emitNativeEvent(type: String, payload: JSONObject) {
+    private fun dispatchOrQueueEvent(type: String, payload: JSONObject) {
         val envelope = JSONObject().apply {
             put("type", type)
             put("payload", payload)
         }
-        val wv = webView
-        if (wv == null) {
-            synchronized(pendingEvents) {
+        val shouldEmitNow: Boolean
+        synchronized(pendingEvents) {
+            if (jsReady && webView != null) {
+                shouldEmitNow = true
+            } else {
                 pendingEvents.add(envelope)
+                shouldEmitNow = false
             }
-            return
         }
+        if (shouldEmitNow) {
+            emitEnvelope(envelope)
+        }
+    }
+
+    private fun emitEnvelope(envelope: JSONObject) {
+        val wv = webView ?: return
         val jsArg = JSONObject.quote(envelope.toString())
         activity.runOnUiThread {
             wv.evaluateJavascript(
@@ -61,6 +73,20 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                 null
             )
         }
+    }
+
+    fun emitNativeEvent(type: String, payload: JSONObject) {
+        val envelope = JSONObject().apply {
+            put("type", type)
+            put("payload", payload)
+        }
+        if (webView == null) {
+            synchronized(pendingEvents) {
+                pendingEvents.add(envelope)
+            }
+            return
+        }
+        emitEnvelope(envelope)
     }
 
     fun resolveJsCallback(reqId: String, result: JSONObject) {
@@ -90,17 +116,26 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
     }
 
     fun notifyConversionCancelRequested() {
-        emitNativeEvent("cancel-conversion", JSONObject())
+        dispatchOrQueueEvent("cancel-conversion", JSONObject())
     }
 
     fun handleIncomingIntent(intent: Intent?, isWarmStart: Boolean) {
         if (intent == null) return
         val action = intent.action ?: return
+        val intentMime = intent.type
         val uris = mutableListOf<Uri>()
 
         when (action) {
             Intent.ACTION_VIEW -> {
                 intent.data?.let { uris.add(it) }
+                if (uris.isEmpty()) {
+                    val clip = intent.clipData
+                    if (clip != null) {
+                        for (i in 0 until clip.itemCount) {
+                            clip.getItemAt(i).uri?.let { uris.add(it) }
+                        }
+                    }
+                }
             }
             Intent.ACTION_SEND -> {
                 val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -112,22 +147,18 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                 if (streamUri != null) {
                     uris.add(streamUri)
                 } else {
-                    val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
-                    if (!sharedText.isNullOrBlank()) {
-                        val payload = JSONObject().apply {
-                            put("text", sharedText)
-                        }
-                        if (isWarmStart && webView != null) {
-                            emitNativeEvent("incoming-text", payload)
-                        } else {
-                            synchronized(pendingEvents) {
-                                pendingEvents.add(JSONObject().apply {
-                                    put("type", "incoming-text")
-                                    put("payload", payload)
-                                })
+                    val clip = intent.clipData
+                    if (clip != null && clip.itemCount > 0 && clip.getItemAt(0).uri != null) {
+                        clip.getItemAt(0).uri?.let { uris.add(it) }
+                    } else {
+                        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+                        if (!sharedText.isNullOrBlank()) {
+                            val payload = JSONObject().apply {
+                                put("text", sharedText)
                             }
+                            dispatchOrQueueEvent("incoming-text", payload)
+                            return
                         }
-                        return
                     }
                 }
             }
@@ -140,6 +171,13 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                 }
                 if (list != null) {
                     uris.addAll(list)
+                } else {
+                    val clip = intent.clipData
+                    if (clip != null) {
+                        for (i in 0 until clip.itemCount) {
+                            clip.getItemAt(i).uri?.let { uris.add(it) }
+                        }
+                    }
                 }
             }
             else -> return
@@ -150,7 +188,12 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
         ioExecutor.execute {
             val stagedPaths = JSONArray()
             for (u in uris) {
-                val staged = stageUriToLocal(u, persistWriteUri = (action == Intent.ACTION_VIEW), subDirOverride = null)
+                val staged = stageUriToLocal(
+                    uri = u,
+                    persistWriteUri = (action == Intent.ACTION_VIEW),
+                    subDirOverride = null,
+                    hintMime = intentMime
+                )
                 if (staged != null) {
                     stagedPaths.put(staged)
                 }
@@ -160,16 +203,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                 put("paths", stagedPaths)
                 put("action", action)
             }
-            if (isWarmStart && webView != null) {
-                emitNativeEvent("incoming-files", payload)
-            } else {
-                synchronized(pendingEvents) {
-                    pendingEvents.add(JSONObject().apply {
-                        put("type", "incoming-files")
-                        put("payload", payload)
-                    })
-                }
-            }
+            dispatchOrQueueEvent("incoming-files", payload)
         }
     }
 
@@ -199,6 +233,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
     fun consumePendingEvents(): String {
         val arr = JSONArray()
         synchronized(pendingEvents) {
+            jsReady = true
             for (evt in pendingEvents) {
                 arr.put(evt)
             }
@@ -249,7 +284,12 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                     type = "*/*"
                     putExtra(
                         Intent.EXTRA_MIME_TYPES,
-                        arrayOf("application/pdf", "application/epub+zip", "application/octet-stream")
+                        arrayOf(
+                            "application/pdf",
+                            "application/epub+zip",
+                            "application/epub",
+                            "application/octet-stream"
+                        )
                     )
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -265,6 +305,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                             "text/plain",
                             "application/pdf",
                             "application/epub+zip",
+                            "application/epub",
                             "application/octet-stream"
                         )
                     )
@@ -381,6 +422,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun startConversionNotification(total: Int) {
+        MainActivity.isConversionActive = true
         activity.requestNotificationPermissionIfNeeded()
         val intent = Intent(activity, ConversionForegroundService::class.java).apply {
             action = ConversionForegroundService.ACTION_START
@@ -410,12 +452,16 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun stopConversionNotification() {
+        MainActivity.isConversionActive = false
         val intent = Intent(activity, ConversionForegroundService::class.java).apply {
             action = ConversionForegroundService.ACTION_STOP
         }
         try {
             activity.startService(intent)
         } catch (_: Exception) {
+        }
+        if (MainActivity.activeActivityCount <= 0) {
+            MainActivity.scheduleProcessCleanupIfDetached()
         }
     }
 
@@ -426,7 +472,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
         var removed = 0
         try {
             inbox.listFiles()?.forEach { f ->
-                if (f.isFile && f.delete()) {
+                if (f.deleteRecursively()) {
                     removed += 1
                 }
             }
@@ -471,10 +517,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                             FileInputStream(srcFile).use { inp -> inp.copyTo(out) }
                         }
                         val displayName = queryDisplayName(targetUri) ?: srcFile.name
-                        if (displayName.lowercase().endsWith(".md") ||
-                            displayName.lowercase().endsWith(".markdown") ||
-                            displayName.lowercase().endsWith(".mdown")
-                        ) {
+                        if (isEditableTextExt(displayName.lowercase())) {
                             uriPrefs.edit().putString(saveSrc, targetUri.toString()).apply()
                         }
                         resolveJsCallback(reqId, JSONObject().apply {
@@ -498,7 +541,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                     "image" -> {
                         val uri = data.data
                         val path = if (uri != null) {
-                            stageUriToLocal(uri, persistWriteUri = false, subDirOverride = "library/assets")
+                            stageUriToLocal(uri, persistWriteUri = false, subDirOverride = "library/assets", hintMime = "image/*")
                         } else null
                         resolveJsCallback(reqId, JSONObject().apply {
                             put("ok", path != null)
@@ -510,7 +553,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                         val paths = JSONArray()
                         val persist = (kind == "open")
                         for (u in uris) {
-                            val local = stageUriToLocal(u, persistWriteUri = persist, subDirOverride = null)
+                            val local = stageUriToLocal(u, persistWriteUri = persist, subDirOverride = null, hintMime = null)
                             if (local != null) {
                                 paths.put(local)
                             }
@@ -531,6 +574,11 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
     }
 
     // ==================== INTERNAL SAF HELPERS ====================
+
+    private fun isEditableTextExt(lower: String): Boolean {
+        return lower.endsWith(".md") || lower.endsWith(".markdown") ||
+            lower.endsWith(".mdown") || lower.endsWith(".txt")
+    }
 
     private fun extractUrisFromResult(data: Intent): List<Uri> {
         val out = mutableListOf<Uri>()
@@ -575,12 +623,17 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
             )?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) return cursor.getString(idx)
+                    if (idx >= 0) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) return name
+                    }
                 }
             }
         } catch (_: Exception) {
         }
-        return uri.lastPathSegment
+        val seg = uri.lastPathSegment ?: return null
+        val slash = seg.lastIndexOf('/')
+        return if (slash >= 0 && slash + 1 < seg.length) seg.substring(slash + 1) else seg
     }
 
     private fun sanitizeFileName(raw: String): String {
@@ -588,22 +641,63 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
         return if (cleaned.isEmpty()) "document" else cleaned
     }
 
-    private fun ensureExtension(name: String, mime: String?): String {
-        val lower = name.lowercase()
-        val hasKnownExt = lower.endsWith(".md") || lower.endsWith(".markdown") ||
-            lower.endsWith(".mdown") || lower.endsWith(".pdf") || lower.endsWith(".epub") ||
+    private fun hasKnownExtension(lower: String): Boolean {
+        return lower.endsWith(".md") || lower.endsWith(".markdown") ||
+            lower.endsWith(".mdown") || lower.endsWith(".txt") ||
+            lower.endsWith(".pdf") || lower.endsWith(".epub") ||
             lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
             lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".bmp")
-        if (hasKnownExt) return name
-        return when (mime?.lowercase()) {
+    }
+
+    private fun ensureExtensionFromMime(name: String, mime: String?): String {
+        val lower = name.lowercase()
+        if (hasKnownExtension(lower)) return name
+        return when (mime?.lowercase()?.substringBefore(';')?.trim()) {
             "application/pdf" -> name + ".pdf"
-            "application/epub+zip" -> name + ".epub"
-            "text/markdown", "text/x-markdown", "text/plain" -> name + ".md"
+            "application/epub+zip", "application/epub" -> name + ".epub"
+            "text/markdown", "text/x-markdown" -> name + ".md"
+            "text/plain" -> name + ".txt"
             "image/png" -> name + ".png"
             "image/jpeg" -> name + ".jpg"
             "image/webp" -> name + ".webp"
             else -> name
         }
+    }
+
+    private fun sniffExtensionFromFile(file: File): String? {
+        try {
+            val head = ByteArray(1024)
+            val n = FileInputStream(file).use { it.read(head) }
+            if (n <= 0) return null
+            // Check for %PDF- header anywhere in first 1024 bytes
+            val headStr = String(head, 0, n, Charsets.ISO_8859_1)
+            if (headStr.contains("%PDF-")) return ".pdf"
+            // Check for ZIP signature (PK\x03\x04) -> verify EPUB container
+            if (n >= 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte() && head[2] == 0x03.toByte() && head[3] == 0x04.toByte()) {
+                try {
+                    ZipFile(file).use { zf ->
+                        val mt = zf.getEntry("mimetype")
+                        if (mt != null) {
+                            val txt = zf.getInputStream(mt).bufferedReader().use { it.readText() }
+                            if (txt.contains("epub", ignoreCase = true)) return ".epub"
+                        }
+                        if (zf.getEntry("META-INF/container.xml") != null) return ".epub"
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            // Otherwise if mostly printable UTF-8 text (no NUL bytes), treat as .txt
+            var hasNul = false
+            for (i in 0 until n) {
+                if (head[i] == 0.toByte()) {
+                    hasNul = true
+                    break
+                }
+            }
+            if (!hasNul) return ".txt"
+        } catch (_: Exception) {
+        }
+        return null
     }
 
     private fun findExistingMappedFile(uriStr: String, targetDir: File): File? {
@@ -633,56 +727,86 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
         return File(targetDir, stem + "_" + System.currentTimeMillis() + ext)
     }
 
-    private fun stageUriToLocal(uri: Uri, persistWriteUri: Boolean, subDirOverride: String?): String? {
+    private fun stageUriToLocal(
+        uri: Uri,
+        persistWriteUri: Boolean,
+        subDirOverride: String?,
+        hintMime: String?
+    ): String? {
         if (persistWriteUri) {
             tryPersistPermission(uri, write = true)
         }
-        val mime = try {
+        val resolvedMime = try {
             activity.contentResolver.getType(uri)
         } catch (_: Exception) {
             null
         }
+        val effectiveMime = when {
+            !resolvedMime.isNullOrBlank() && resolvedMime != "application/octet-stream" && resolvedMime != "*/*" -> resolvedMime
+            !hintMime.isNullOrBlank() && hintMime != "application/octet-stream" && hintMime != "*/*" -> hintMime
+            else -> resolvedMime ?: hintMime
+        }
+
         val rawName = queryDisplayName(uri) ?: "document"
-        val fileName = ensureExtension(sanitizeFileName(rawName), mime)
-        val lower = fileName.lowercase()
+        var fileName = ensureExtensionFromMime(sanitizeFileName(rawName), effectiveMime)
         val uriStr = uri.toString()
 
-        val isConvertible = subDirOverride == null && (lower.endsWith(".pdf") || lower.endsWith(".epub"))
-        val targetDir = if (subDirOverride != null) {
-            File(activity.filesDir, subDirOverride)
-        } else if (isConvertible) {
-            File(activity.cacheDir, "convert_inbox")
-        } else {
-            File(activity.filesDir, "library")
-        }
-        if (!targetDir.exists()) targetDir.mkdirs()
+        // First copy to a temporary staging file so we can sniff magic bytes if extension is missing/unknown
+        val tmpDir = File(activity.cacheDir, "stage_tmp")
+        if (!tmpDir.exists()) tmpDir.mkdirs()
+        val tmpFile = File(tmpDir, "stage_" + System.nanoTime() + ".tmp")
 
-        // Reuse existing local copy ONLY when it maps to the exact same source URI;
-        // otherwise allocate a unique filename so existing notes/documents are never silently overwritten.
-        val targetFile = if (isConvertible) {
-            allocateUniqueFile(targetDir, fileName)
-        } else {
-            findExistingMappedFile(uriStr, targetDir) ?: allocateUniqueFile(targetDir, fileName)
+        val copied = try {
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(tmpFile).use { output ->
+                    input.copyTo(output)
+                }
+                true
+            } ?: false
+        } catch (_: Exception) {
+            false
         }
-
-        val tmpFile = File(targetDir, "." + targetFile.name + ".tmp")
-        val copied = activity.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(tmpFile).use { output ->
-                input.copyTo(output)
-            }
-            true
-        } ?: false
-        if (!copied) {
+        if (!copied || !tmpFile.isFile || tmpFile.length() == 0L) {
             tmpFile.delete()
             return null
         }
-        if (targetFile.exists()) targetFile.delete()
-        if (!tmpFile.renameTo(targetFile)) {
-            tmpFile.copyTo(targetFile, overwrite = true)
-            tmpFile.delete()
+
+        if (subDirOverride == null && !hasKnownExtension(fileName.lowercase())) {
+            val sniffed = sniffExtensionFromFile(tmpFile)
+            if (sniffed != null) {
+                fileName += sniffed
+            }
         }
 
-        if (persistWriteUri && (lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".mdown"))) {
+        val lower = fileName.lowercase()
+        val isConvertible = subDirOverride == null && (lower.endsWith(".pdf") || lower.endsWith(".epub"))
+
+        val targetFile: File = if (subDirOverride != null) {
+            val targetDir = File(activity.filesDir, subDirOverride)
+            if (!targetDir.exists()) targetDir.mkdirs()
+            allocateUniqueFile(targetDir, fileName)
+        } else if (isConvertible) {
+            // Preserve exact original filename inside a unique run subfolder so converted library/<name>.md
+            // stays stable across reopens (keeping per-file reading scroll memory intact!)
+            val runDir = File(File(activity.cacheDir, "convert_inbox"), "job_" + System.nanoTime())
+            runDir.mkdirs()
+            File(runDir, fileName)
+        } else {
+            val targetDir = File(activity.filesDir, "library")
+            if (!targetDir.exists()) targetDir.mkdirs()
+            findExistingMappedFile(uriStr, targetDir) ?: allocateUniqueFile(targetDir, fileName)
+        }
+
+        if (targetFile.exists()) targetFile.delete()
+        if (!tmpFile.renameTo(targetFile)) {
+            try {
+                tmpFile.copyTo(targetFile, overwrite = true)
+            } finally {
+                tmpFile.delete()
+            }
+        }
+
+        if (persistWriteUri && isEditableTextExt(lower)) {
             uriPrefs.edit().putString(targetFile.absolutePath, uriStr).apply()
         }
         return targetFile.absolutePath
@@ -708,7 +832,7 @@ class VaraqAndroidBridge(private val activity: MainActivity) {
                         val lower = name.lowercase()
                         if (lower.endsWith(".pdf") || lower.endsWith(".epub")) {
                             val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
-                            val staged = stageUriToLocal(docUri, persistWriteUri = false, subDirOverride = null)
+                            val staged = stageUriToLocal(docUri, persistWriteUri = false, subDirOverride = null, hintMime = mime)
                             if (staged != null) out.put(staged)
                         }
                     }

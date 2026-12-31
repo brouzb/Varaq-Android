@@ -9,6 +9,9 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +24,26 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 class MainActivity : TauriActivity() {
+
+    companion object {
+        @Volatile
+        var activeActivityCount: Int = 0
+
+        @Volatile
+        var isConversionActive: Boolean = false
+
+        fun scheduleProcessCleanupIfDetached() {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (activeActivityCount <= 0 && !isConversionActive) {
+                    Process.killProcess(Process.myPid())
+                }
+            }, 300L)
+        }
+    }
+
+    // Prevent WryActivity from registering a competing OnBackPressedCallback on top of ours
+    // (which called finish() and left a zombie process causing a black screen on next Telegram launch).
+    override val handleBackNavigation: Boolean = false
 
     private lateinit var bridge: VaraqAndroidBridge
     private lateinit var safLauncher: ActivityResultLauncher<Intent>
@@ -35,6 +58,7 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        activeActivityCount += 1
         enableEdgeToEdge()
         bridge = VaraqAndroidBridge(this)
 
@@ -71,7 +95,11 @@ class MainActivity : TauriActivity() {
             }
         })
 
-        bridge.handleIncomingIntent(intent, isWarmStart = false)
+        val launchedFromHistory =
+            ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (!launchedFromHistory) {
+            bridge.handleIncomingIntent(intent, isWarmStart = false)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -138,10 +166,15 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onDestroy() {
+        activeActivityCount = (activeActivityCount - 1).coerceAtLeast(0)
+        val changingConfigs = isChangingConfigurations
         try {
             unregisterReceiver(cancelReceiver)
         } catch (_: Exception) {
         }
         super.onDestroy()
+        if (!changingConfigs) {
+            scheduleProcessCleanupIfDetached()
+        }
     }
 }

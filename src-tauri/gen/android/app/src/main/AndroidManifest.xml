@@ -18,6 +18,7 @@
             android:label="@string/main_activity_title"
             android:exported="true"
             android:launchMode="singleTask"
+            android:taskAffinity="com.varaq.app"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode">
 
@@ -25,8 +26,19 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
 
-            <!-- Open With: Markdown, PDF, EPUB -->
+        <!-- Trampoline activity: opens files into Varaq's own separate task without hijacking Telegram/caller task -->
+        <activity
+            android:name=".IncomingFileActivity"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="">
+
+            <!-- Open With: Markdown, TXT, PDF, EPUB (Telegram, File Managers, Browsers) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -36,20 +48,24 @@
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/x-markdown" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="text/*" />
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/epub" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
 
-            <!-- Share single Markdown, PDF, or EPUB to Varaq -->
+            <!-- Share single Markdown, TXT, PDF, or EPUB to Varaq -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/x-markdown" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="text/*" />
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/epub" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
 
@@ -59,6 +75,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/epub" />
                 <data android:mimeType="application/octet-stream" />
                 <data android:mimeType="*/*" />
             </intent-filter>

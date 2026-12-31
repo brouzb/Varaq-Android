@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.2 — External Open-With Isolation, EPUB Chapters & Full Format Support
+
+### Fixes & Improvements
+- **Isolated External Open-With & Share (`IncomingFileActivity`):** Opening PDF, EPUB, Markdown, or TXT files from Telegram or file managers now routes cleanly into Varaq's own Android task without hijacking the caller app's task.
+- **Black-Screen Relaunch Fix:** Resolved cold-start intent race conditions, stopped premature temp inbox deletion on startup, disabled competing back-navigation teardown, and ensured detached processes exit cleanly so relaunching from Telegram never shows a black screen.
+- **Full `.md`, `.txt`, `.epub`, `.pdf` Support:** Added first-class `.txt` reading, editing, saving, and sharing alongside magic-byte file type detection (`%PDF-`, EPUB ZIP containers) for extensionless shared files.
+- **EPUB Chapter Outline Parity:** Added EPUB 2 (`toc.ncx`) and EPUB 3 (`nav.xhtml`) TOC parsing so EPUB chapters appear in the left `Outline (N)` drawer with live character counts, tap-to-jump, and one-tap full-chapter copy.
+- **Reliable Per-File Reading Position Memory:** Unified case-insensitive path keys on Android and enabled instant reuse of previously converted PDF/EPUB library documents on `ACTION_VIEW` so reopening returns directly to your last reading position.
+
 ## v0.3.1 — Two-Row Material 3 Edit Toolbar
 
 ### Improvements

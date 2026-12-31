@@ -313,10 +313,8 @@ export class VaraqApp {
       this.persisted.sidebarOpen = false;
     }
 
-    // Clear leftover temp conversion inbox files from previous aborted runs
-    if (isAndroidNative()) {
-      clearConvertInboxNative();
-    }
+    // Note: Do NOT clear convert_inbox on startup because an incoming Telegram/File Manager
+    // ACTION_VIEW PDF/EPUB may already be staged there waiting for consumePendingNativeEvents().
 
     this.buildDom();
     this.bindDomEvents();
@@ -878,7 +876,7 @@ export class VaraqApp {
           this.scrollToElementId(safeDecodeUri(href.slice(1)));
         } else if (/^(https?:|mailto:)/i.test(href)) {
           if (isTauriRuntime()) void openExternalUrl(href);
-        } else if (this.currentDoc && /\.(md|markdown|mdown)(#.*)?$/i.test(href)) {
+        } else if (this.currentDoc && /\.(md|markdown|mdown|txt)(#.*)?$/i.test(href)) {
           const [rel, hash] = href.split('#');
           void this.openRelativeMarkdown(rel, hash || '');
         }
@@ -914,8 +912,8 @@ export class VaraqApp {
       this.applyNativeInsets(insets);
     });
 
-    onNativeIncomingFiles(({ paths }) => {
-      void this.handleIncomingPaths(paths);
+    onNativeIncomingFiles(({ paths, action }) => {
+      void this.handleIncomingPaths(paths, action);
     });
 
     onNativeIncomingText(({ text }) => {
@@ -1069,11 +1067,11 @@ export class VaraqApp {
     exitAppNative();
   }
 
-  private async handleIncomingPaths(paths: string[]): Promise<void> {
+  private async handleIncomingPaths(paths: string[], action?: string): Promise<void> {
     const mdPaths: string[] = [];
     const convPaths: string[] = [];
     for (const p of paths) {
-      if (/\.(md|markdown|mdown)$/i.test(p)) {
+      if (/\.(md|markdown|mdown|txt)$/i.test(p)) {
         mdPaths.push(p);
       } else if (/\.(pdf|epub)$/i.test(p)) {
         convPaths.push(p);
@@ -1088,7 +1086,10 @@ export class VaraqApp {
     }
     if (convPaths.length > 0) {
       const singleIdle = convPaths.length === 1 && !this.conversionActive && mdPaths.length === 0;
-      this.runBatchConvert(convPaths, singleIdle);
+      // When user taps a PDF/EPUB via Open-With (ACTION_VIEW), reuse an already-converted
+      // library copy if present so it opens instantaneously and resumes their reading position!
+      const overwriteOverride = action === 'android.intent.action.VIEW' ? false : undefined;
+      this.runBatchConvert(convPaths, singleIdle, overwriteOverride);
     } else if (mdPaths.length === 0) {
       this.showToast(this.strings.unsupportedFileError, 'error');
     }
@@ -1129,7 +1130,8 @@ export class VaraqApp {
       this.showToast(this.strings.saveFailedError, 'error');
       return;
     }
-    const ok = shareFileNative(localPath, 'text/markdown');
+    const mime = /\.txt$/i.test(localPath) ? 'text/plain' : 'text/markdown';
+    const ok = shareFileNative(localPath, mime);
     if (ok) {
       this.showToast(this.strings.sharedNotice, 'info');
     }
@@ -1266,9 +1268,13 @@ export class VaraqApp {
     this.conversionBadgeText = current + '/' + Math.max(1, total);
   }
 
-  private runBatchConvert(paths: string[], autoOpenSingle = false): void {
+  private runBatchConvert(
+    paths: string[],
+    autoOpenSingle = false,
+    overwriteOverride?: boolean,
+  ): void {
     if (!isTauriRuntime() || paths.length === 0) return;
-    const overwrite = this.convertPanel.getOverwrite();
+    const overwrite = overwriteOverride !== undefined ? overwriteOverride : this.convertPanel.getOverwrite();
     if (!this.conversionActive) {
       this.autoOpenSingleConvert = autoOpenSingle;
       this.pendingAutoOpenTarget = null;
@@ -1411,7 +1417,7 @@ export class VaraqApp {
         if (await this.confirmDiscardIfDirty()) await this.loadFileFromPath(path);
       },
       onShareLibraryDoc: (path) => {
-        const ok = shareFileNative(path, 'text/markdown');
+        const ok = shareFileNative(path, /\.txt$/i.test(path) ? 'text/plain' : 'text/markdown');
         if (ok) this.showToast(this.strings.sharedNotice, 'info');
       },
       onRemoveRecent: async (path) => {
@@ -1552,7 +1558,10 @@ export class VaraqApp {
     const mem = this.persisted.perFileScroll || {};
     const local = readLocalScrollMap();
     const candidates: string[] = [];
-    if (doc.path) candidates.push(normalizeKey(doc.path));
+    if (doc.path) {
+      candidates.push(doc.path);
+      candidates.push(normalizeKey(doc.path));
+    }
     if (doc.fileName) candidates.push(fileNameScrollKey(doc.fileName));
 
     for (const key of candidates) {
@@ -1568,13 +1577,16 @@ export class VaraqApp {
     const targetPos = this.lookupSavedScroll(doc);
     this.scrollerEl.scrollTop = targetPos;
     if (targetPos > 4) {
+      const applyTarget = (): void => {
+        if (!this.currentDoc || this.currentDoc.path !== doc.path) return;
+        this.scrollerEl.scrollTop = targetPos;
+        this.updateReadingProgress();
+        this.updateActiveOutlineHeading();
+      };
       window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          this.scrollerEl.scrollTop = targetPos;
-          this.updateReadingProgress();
-          this.updateActiveOutlineHeading();
-        });
+        window.requestAnimationFrame(applyTarget);
       });
+      window.setTimeout(applyTarget, 90);
       if (announce && targetPos > 140) {
         this.showToast(this.strings.resumedPositionNotice, 'info');
       }

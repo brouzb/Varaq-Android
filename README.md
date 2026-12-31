@@ -46,7 +46,7 @@
 
 ## Download & Installation
 
-1. Download **`Varaq_0.3.1_arm64.apk`** from [**GitHub Releases**](https://github.com/brouzb/Varaq-Android/releases/latest).
+1. Download **`Varaq_0.3.2_arm64.apk`** from [**GitHub Releases**](https://github.com/brouzb/Varaq-Android/releases/latest).
 2. *(Optional)* Verify the APK against `SHA256SUMS.txt` and our official signing certificate fingerprint in [SECURITY.md](SECURITY.md).
 3. Install on **Android 10 or newer** (`arm64-v8a` — covers modern Samsung, Pixel, Xiaomi, OnePlus, etc.).
 4. **Automatic Updates via Obtainium:** Add `https://github.com/brouzb/Varaq-Android` directly in [**Obtainium**](https://github.com/ImranR98/Obtainium).

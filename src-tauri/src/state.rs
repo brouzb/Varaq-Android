@@ -137,14 +137,7 @@ impl PersistedState {
 }
 
 pub fn normalize_path_key(path: &str) -> String {
-    #[cfg(target_os = "windows")]
-    {
-        path.replace('/', "\\").to_ascii_lowercase()
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        path.to_string()
-    }
+    path.replace('\\', "/").to_ascii_lowercase()
 }
 
 pub fn load_persisted_state(config_dir: &Path) -> PersistedState {
@@ -158,6 +151,17 @@ pub fn load_persisted_state(config_dir: &Path) -> PersistedState {
     if !matches!(parsed.theme.as_str(), "auto" | "light" | "dark") {
         parsed.theme = default_theme();
     }
+    // Migrate any legacy mixed-case keys on Android/Linux so saved scroll & direction always match
+    parsed.per_file_scroll = parsed
+        .per_file_scroll
+        .into_iter()
+        .map(|(k, v)| (normalize_path_key(&k), v))
+        .collect();
+    parsed.per_file_direction = parsed
+        .per_file_direction
+        .into_iter()
+        .map(|(k, v)| (normalize_path_key(&k), v))
+        .collect();
     parsed
 }
 

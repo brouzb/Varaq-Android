@@ -46,7 +46,7 @@ pub fn is_supported_markdown_path(path: &Path) -> bool {
     };
     matches!(
         ext.to_ascii_lowercase().as_str(),
-        "md" | "markdown" | "mdown"
+        "md" | "markdown" | "mdown" | "txt"
     )
 }
 
@@ -123,7 +123,7 @@ pub fn canonicalize_existing_markdown(raw_path: &str) -> Result<PathBuf, FileErr
     if !is_supported_markdown_path(&path) {
         return Err(FileError::new(
             "UNSUPPORTED_EXTENSION",
-            "Only .md, .markdown, and .mdown files are supported.",
+            "Only .md, .markdown, .mdown, and .txt files are supported.",
         ));
     }
 
@@ -212,7 +212,7 @@ pub fn save_markdown_document(
     if !is_supported_markdown_path(&path) {
         return Err(FileError::new(
             "UNSUPPORTED_EXTENSION",
-            "Only .md, .markdown, and .mdown files can be saved.",
+            "Only .md, .markdown, .mdown, and .txt files can be saved.",
         ));
     }
 
@@ -440,6 +440,7 @@ mod tests {
         assert!(is_supported_markdown_path(Path::new("readme.md")));
         assert!(is_supported_markdown_path(Path::new("NOTES.MARKDOWN")));
         assert!(is_supported_markdown_path(Path::new("guide.Mdown")));
+        assert!(is_supported_markdown_path(Path::new("notes.txt")));
         assert!(!is_supported_markdown_path(Path::new("evil.exe")));
         assert!(is_supported_html_path(Path::new("report.HTML")));
         assert!(!is_supported_html_path(Path::new("report.js")));

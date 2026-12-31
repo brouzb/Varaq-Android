@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::files::{atomic_write_utf8, strip_win32_verbatim_prefix};
 
+#[derive(Debug)]
 pub(crate) enum ConvertOutcome {
     Skip(String),
     Error(String),

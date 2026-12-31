@@ -11,7 +11,7 @@ Official releases of **Varaq Android** are published exclusively on [GitHub Rele
 You can verify any downloaded APK using `apksigner`:
 
 ```bash
-apksigner verify --print-certs Varaq_0.3.1_arm64.apk
+apksigner verify --print-certs Varaq_0.3.2_arm64.apk
 ```
 
 ## Reporting a Vulnerability
